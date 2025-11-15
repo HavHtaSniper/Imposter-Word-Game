@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Imposter Word Game</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:white; padding:20px; }
+    .hidden { display:none; }
+    button { padding:10px 20px; margin:10px 0; font-size:16px; border:none; border-radius:8px; }
+    input { padding:8px; margin:5px 0; border-radius:6px; border:none; }
+    .container { max-width:600px; margin:auto; }
+    .card { background:#222; padding:20px; border-radius:10px; margin-top:20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Imposter Word Game</h1><!-- Setup Step 1 -->
+<div id="setup" class="card">
+  <h2>Game Setup</h2>
+  <label>Number of Players (3–100):</label><br>
+  <input id="playerCount" type="number" min="3" max="100"><br>
+
+  <label>Number of Imposters (0–100):</label><br>
+  <input id="imposterCount" type="number" min="0" max="100"><br>
+
+  <button onclick="startNames()">Next</button>
+</div>
+
+<!-- Player Names -->
+<div id="nameEntry" class="card hidden">
+  <h2>Enter Player Names</h2>
+  <div id="nameList"></div>
+  <button onclick="finishNames()">Start Game</button>
+</div>
+
+<!-- Secret Word Reveal -->
+<div id="reveal" class="card hidden">
+  <h2 id="revealTitle"></h2>
+  <p id="secretWord"></p>
+  <button onclick="nextReveal()">Next</button>
+</div>
+
+<!-- Voting -->
+<div id="voting" class="card hidden">
+  <h2 id="voteTitle"></h2>
+  <div id="voteOptions"></div>
+</div>
+
+<!-- Result -->
+<div id="results" class="card hidden">
+  <h2>Results</h2>
+  <p id="resultText"></p>
+</div>
+
+  </div><script>
+let players = [];
+let imposters = [];
+let normalWord = "Coca Cola";
+let imposterWord = "Fanta";
+let currentReveal = 0;
+let votes = {};
+let voteIndex = 0;
+
+function startNames() {
+  const p = Number(playerCount.value);
+  const i = Number(imposterCount.value);
+  if (p < 3 || p > 100 || i < 0 || i > p) return alert("Invalid numbers");
+
+  document.getElementById("setup").classList.add("hidden");
+  document.getElementById("nameEntry").classList.remove("hidden");
+
+  let list = "";
+  for (let x = 0; x < p; x++) list += `<input id='name${x}' placeholder='Player ${x+1}'><br>`;
+  nameList.innerHTML = list;
+}
+
+function finishNames() {
+  const p = Number(playerCount.value);
+  players = [];
+  for (let x = 0; x < p; x++) players.push({ name: document.getElementById("name"+x).value, isImposter: false });
+
+  // Assign imposters
+  let imposterNum = Number(imposterCount.value);
+  let picked = [];
+  while (picked.length < imposterNum) {
+    let r = Math.floor(Math.random() * p);
+    if (!picked.includes(r)) picked.push(r);
+  }
+  picked.forEach(i => players[i].isImposter = true);
+
+  document.getElementById("nameEntry").classList.add("hidden");
+  startReveal();
+}
+
+function startReveal() {
+  document.getElementById("reveal").classList.remove("hidden");
+  showReveal();
+}
+
+function showReveal() {
+  if (currentReveal >= players.length) {
+    document.getElementById("reveal").classList.add("hidden");
+    startVoting();
+    return;
+  }
+
+  revealTitle.innerText = `Are you ${players[currentReveal].name}?`;
+  secretWord.innerText = players[currentReveal].isImposter ? imposterWord : normalWord;
+}
+
+function nextReveal() {
+  currentReveal++;
+  showReveal();
+}
+
+function startVoting() {
+  votes = {};
+  voteIndex = 0;
+  document.getElementById("voting").classList.remove("hidden");
+  showVote();
+}
+
+function showVote() {
+  if (voteIndex >= players.length) return finishVotes();
+
+  voteTitle.innerText = `${players[voteIndex].name}, who do you vote?`;
+
+  let opts = "";
+  players.forEach((p, idx) => {
+    if (idx !== voteIndex) opts += `<button onclick='castVote(${idx})'>${p.name}</button><br>`;
+  });
+
+  voteOptions.innerHTML = opts;
+}
+
+function castVote(target) {
+  votes[target] = (votes[target] || 0) + 1;
+  voteIndex++;
+  showVote();
+}
+
+function finishVotes() {
+  document.getElementById("voting").classList.add("hidden");
+  document.getElementById("results").classList.remove("hidden");
+
+  let max = 0;
+  let eliminated = [];
+  for (let id in votes) max
